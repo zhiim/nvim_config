@@ -30,6 +30,12 @@ return {
       },
       attachments = {
         folder = './attachments',
+        img_text_func = function(path)
+          local name = vim.fs.basename(tostring(path))
+          local encoded_name = require('obsidian.uri').encode(name)
+
+          return string.format('![%s](./attachments/%s)', name, encoded_name)
+        end,
       },
       frontmatter = {
         enabled = false,
