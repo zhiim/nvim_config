@@ -127,6 +127,24 @@ function M.detach(tabpage, bufnr)
   return true
 end
 
+local function is_attached_elsewhere(bufnr, exclude_tab)
+  for tab, state in pairs(tabs) do
+    if tab ~= exclude_tab and valid_tab(tab) and state.members[bufnr] then
+      return true
+    end
+  end
+  return false
+end
+
+local function is_displayed(bufnr)
+  for _, win in ipairs(api.nvim_list_wins()) do
+    if api.nvim_win_get_buf(win) == bufnr then
+      return true
+    end
+  end
+  return false
+end
+
 ---Delete a buffer owned by one tab; otherwise close only this tab's view.
 ---Unsaved changes prevent deletion of an exclusively owned buffer.
 ---@param tabpage? integer
@@ -137,13 +155,7 @@ function M.close(tabpage, bufnr)
   if not M.contains(tabpage, bufnr) then
     return false
   end
-  local shared = false
-  for tab, state in pairs(tabs) do
-    if tab ~= tabpage and valid_tab(tab) and state.members[bufnr] then
-      shared = true
-      break
-    end
-  end
+  local shared = is_attached_elsewhere(bufnr, tabpage)
   if not shared and vim.bo[bufnr].modified then
     vim.notify(
       'Buffer has unsaved changes; save it or use :bdelete! to discard them',
@@ -293,9 +305,29 @@ function M.setup()
     group = group,
     callback = function()
       -- TabClosed's match is a tab number, not a stable tabpage handle.
-      for tabpage in pairs(tabs) do
+      local candidates = {}
+      local seen = {}
+      for tabpage, state in pairs(tabs) do
         if not valid_tab(tabpage) then
+          for _, bufnr in ipairs(state.buffers) do
+            if not seen[bufnr] then
+              seen[bufnr] = true
+              candidates[#candidates + 1] = bufnr
+            end
+          end
           tabs[tabpage] = nil
+        end
+      end
+      if pause_depth == 0 then
+        for _, bufnr in ipairs(candidates) do
+          if
+            eligible(bufnr)
+            and not is_attached_elsewhere(bufnr)
+            and not is_displayed(bufnr)
+            and not vim.bo[bufnr].modified
+          then
+            pcall(api.nvim_buf_delete, bufnr, { force = false })
+          end
         end
       end
       redraw()

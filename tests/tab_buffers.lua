@@ -333,22 +333,25 @@ test('real buffer deletion cleans all tabs, even while paused', function(m)
   assert(not m.detach(first, a) and not m.detach(second, a))
 end)
 
-test('closing an exclusive buffer deletes it and preserves split windows', function(m)
-  m.setup()
-  local tab = api.nvim_get_current_tabpage()
-  local a, b = buffer(), buffer()
-  api.nvim_set_current_buf(a)
-  vim.cmd 'vsplit'
-  m.replace(tab, { a, b })
-  local wins = api.nvim_tabpage_list_wins(tab)
-  assert(m.close())
-  assert(not api.nvim_buf_is_loaded(a))
-  equal(api.nvim_tabpage_list_wins(tab), wins)
-  for _, win in ipairs(wins) do
-    equal(api.nvim_win_get_buf(win), b)
+test(
+  'closing an exclusive buffer deletes it and preserves split windows',
+  function(m)
+    m.setup()
+    local tab = api.nvim_get_current_tabpage()
+    local a, b = buffer(), buffer()
+    api.nvim_set_current_buf(a)
+    vim.cmd 'vsplit'
+    m.replace(tab, { a, b })
+    local wins = api.nvim_tabpage_list_wins(tab)
+    assert(m.close())
+    assert(not api.nvim_buf_is_loaded(a))
+    equal(api.nvim_tabpage_list_wins(tab), wins)
+    for _, win in ipairs(wins) do
+      equal(api.nvim_win_get_buf(win), b)
+    end
+    equal(m.list(tab), { b })
   end
-  equal(m.list(tab), { b })
-end)
+)
 
 test('closing the last exclusive buffer supplies an empty buffer', function(m)
   m.setup()
@@ -363,33 +366,39 @@ test('closing the last exclusive buffer supplies an empty buffer', function(m)
   equal(m.list(), { api.nvim_get_current_buf() })
 end)
 
-test('closing a hidden exclusive buffer deletes it without changing the view', function(m)
-  local a, b = buffer(), buffer()
-  api.nvim_set_current_buf(b)
-  m.replace(nil, { a, b })
-  assert(m.close(nil, a))
-  assert(not api.nvim_buf_is_loaded(a))
-  equal(api.nvim_get_current_buf(), b)
-  equal(m.list(), { b })
-end)
+test(
+  'closing a hidden exclusive buffer deletes it without changing the view',
+  function(m)
+    local a, b = buffer(), buffer()
+    api.nvim_set_current_buf(b)
+    m.replace(nil, { a, b })
+    assert(m.close(nil, a))
+    assert(not api.nvim_buf_is_loaded(a))
+    equal(api.nvim_get_current_buf(), b)
+    equal(m.list(), { b })
+  end
+)
 
-test('hidden membership in another tab prevents deletion until its last close', function(m)
-  m.setup()
-  local first = api.nvim_get_current_tabpage()
-  local a, b = buffer(), buffer()
-  api.nvim_set_current_buf(a)
-  m.replace(first, { a })
-  vim.cmd 'tabnew'
-  local second = api.nvim_get_current_tabpage()
-  api.nvim_set_current_buf(b)
-  m.replace(second, { a, b })
-  assert(m.close(first, a))
-  assert(api.nvim_buf_is_loaded(a) and vim.bo[a].buflisted)
-  assert(not m.contains(first, a) and m.contains(second, a))
-  assert(m.close(second, a))
-  assert(not api.nvim_buf_is_loaded(a))
-  equal(api.nvim_get_current_buf(), b)
-end)
+test(
+  'hidden membership in another tab prevents deletion until its last close',
+  function(m)
+    m.setup()
+    local first = api.nvim_get_current_tabpage()
+    local a, b = buffer(), buffer()
+    api.nvim_set_current_buf(a)
+    m.replace(first, { a })
+    vim.cmd 'tabnew'
+    local second = api.nvim_get_current_tabpage()
+    api.nvim_set_current_buf(b)
+    m.replace(second, { a, b })
+    assert(m.close(first, a))
+    assert(api.nvim_buf_is_loaded(a) and vim.bo[a].buflisted)
+    assert(not m.contains(first, a) and m.contains(second, a))
+    assert(m.close(second, a))
+    assert(not api.nvim_buf_is_loaded(a))
+    equal(api.nvim_get_current_buf(), b)
+  end
+)
 
 test('shared modified buffers detach without discarding edits', function(m)
   m.setup()
@@ -434,22 +443,78 @@ test('unload retains membership; unlisting removes it', function(m)
   assert(not m.contains(tab, a))
 end)
 
-test('closing a tab preserves buffers and other tab memberships', function(m)
+test(
+  'closing a tab preserves shared buffers and other tab memberships',
+  function(m)
+    m.setup()
+    local first = api.nvim_get_current_tabpage()
+    local a = buffer()
+    m.attach(first, a)
+    vim.cmd 'tabnew'
+    local closed = api.nvim_get_current_tabpage()
+    m.attach(closed, a)
+    vim.cmd 'tabclose'
+    assert(api.nvim_buf_is_valid(a) and vim.bo[a].buflisted)
+    assert(m.contains(first, a))
+    equal(m.list(closed), {})
+    assert(not m.detach(closed, a))
+    assert(not m.attach(closed, a))
+    assert(not m.replace(closed, { a }))
+  end
+)
+
+test('closing a tab deletes exclusive visible and hidden buffers', function(m)
   m.setup()
   local first = api.nvim_get_current_tabpage()
-  local a = buffer()
-  m.attach(first, a)
+  local shared, visible, hidden = buffer(), buffer(), buffer()
+  api.nvim_set_current_buf(shared)
+  m.replace(first, { shared })
   vim.cmd 'tabnew'
-  local closed = api.nvim_get_current_tabpage()
-  m.attach(closed, a)
+  local second = api.nvim_get_current_tabpage()
+  api.nvim_set_current_buf(visible)
+  m.replace(second, { shared, hidden, visible })
   vim.cmd 'tabclose'
-  assert(api.nvim_buf_is_valid(a) and vim.bo[a].buflisted)
-  assert(m.contains(first, a))
-  equal(m.list(closed), {})
-  assert(not m.detach(closed, a))
-  assert(not m.attach(closed, a))
-  assert(not m.replace(closed, { a }))
+  assert(api.nvim_buf_is_loaded(shared) and vim.bo[shared].buflisted)
+  assert(m.contains(first, shared))
+  assert(not api.nvim_buf_is_loaded(visible))
+  assert(not api.nvim_buf_is_loaded(hidden))
 end)
+
+test('closing a tab preserves modified exclusive buffers', function(m)
+  m.setup()
+  local first = api.nvim_get_current_tabpage()
+  local a, dirty = buffer(), buffer()
+  api.nvim_set_current_buf(a)
+  m.replace(first, { a })
+  vim.cmd 'tabnew'
+  local second = api.nvim_get_current_tabpage()
+  api.nvim_set_current_buf(dirty)
+  api.nvim_buf_set_lines(dirty, 0, -1, false, { 'unsaved' })
+  m.replace(second, { dirty })
+  vim.cmd 'tabclose'
+  assert(api.nvim_buf_is_loaded(dirty) and vim.bo[dirty].modified)
+  assert(not m.contains(first, dirty))
+end)
+
+test(
+  'closing a tab while paused cleans state without deleting buffers',
+  function(m)
+    m.setup()
+    local first = api.nvim_get_current_tabpage()
+    local a, b = buffer(), buffer()
+    api.nvim_set_current_buf(a)
+    m.replace(first, { a })
+    vim.cmd 'tabnew'
+    local second = api.nvim_get_current_tabpage()
+    api.nvim_set_current_buf(b)
+    m.replace(second, { b })
+    m.pause()
+    vim.cmd 'tabclose'
+    m.resume()
+    assert(api.nvim_buf_is_loaded(b) and vim.bo[b].buflisted)
+    equal(m.list(second), {})
+  end
+)
 
 test('switching tabs does not emit buffer lifecycle events', function(m)
   local a, b = buffer(), buffer()
