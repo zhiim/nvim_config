@@ -233,7 +233,7 @@ return {
       )
     end, { desc = 'Debug toggle repl widget' })
 
-    if dap_server_opts.servers.python then
+    if dap_server_opts.use_all or dap_server_opts.servers.python then
       if vim.fn.has 'win32' == 0 then
         require('dap-python').setup(
           vim.fn.stdpath 'data' .. '/mason/packages/debugpy/venv/bin/python'
