@@ -264,6 +264,41 @@ if vim.g.options.mode.chosen == 2 then
       end,
     },
 
+    {
+      'zhiim/mdd.nvim', -- or your GitHub repo
+      enabled = util_opts.components.mdd or util_opts.enable_all,
+      keys = {
+        {
+          '<leader>mp',
+          '<cmd>MddPreview<cr>',
+          mode = 'n',
+          desc = 'Mddog preview',
+        },
+      },
+      cmd = {
+        'MddPreview',
+        'MddClose',
+        'MddToggle',
+        'MddSyncToggle',
+        'MddRedraw',
+      },
+      opts = {
+        -- All options below are defaults
+        mdd_bin = 'mdd',
+        python_bin = 'python3',
+        split_ratio = 0.5, -- Right preview window width fraction
+        sync_scroll = true, -- Sync right preview scroll with left source window
+        sync_debounce_ms = 40,
+        resize_debounce_ms = 120,
+        theme = 'nvim', -- "nvim" (match Neovim colorscheme) | "auto" | "dark" | "light"
+        cell_width = 0, -- 0 = auto-detect terminal cell pixel width
+        cell_height = 0, -- 0 = auto-detect terminal cell pixel height
+        tmux_passthrough = 'auto', -- "auto" | true | false
+        winbar = true, -- Show status, scroll %, and sync indicator in preview winbar
+        toggle_render_markdown = true, -- Toggle render-markdown.nvim in preview tab and restore on exit
+      },
+    },
+
     require 'plugins.configs.util.minimap',
     require 'plugins.configs.util.snacks',
     require 'plugins.configs.util.portal',

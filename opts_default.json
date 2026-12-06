@@ -221,7 +221,8 @@
         "portal": false,
         "grapple": false,
         "snacks": false,
-        "obsidian": false
+        "obsidian": false,
+        "mdd": false
       }
     },
     "ai": {
