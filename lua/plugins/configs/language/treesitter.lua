@@ -45,12 +45,17 @@ return { -- Highlight, edit, and navigate code
             group = group,
             desc = 'Enable Treesitter features for ' .. lang,
             pattern = vim.treesitter.language.get_filetypes(lang),
-            callback = function()
+            callback = function(event)
+              local ft = vim.bo[event.buf].filetype
+              if vim.treesitter.language.get_lang(ft) ~= lang then
+                return
+              end
+
               if vim.treesitter.query.get(lang, 'highlights') then
-                vim.treesitter.start()
+                vim.treesitter.start(event.buf, lang)
               end
               if vim.treesitter.query.get(lang, 'indents') then
-                vim.bo.indentexpr =
+                vim.bo[event.buf].indentexpr =
                   "v:lua.require('nvim-treesitter').indentexpr()"
               end
               if vim.treesitter.query.get(lang, 'folds') then

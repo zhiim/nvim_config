@@ -187,6 +187,31 @@ if vim.g.options.mode.chosen == 2 then
             },
           },
         }
+
+        if vim.g.options.picker.chosen == 1 then
+          local config = require 'fzf-lua.config'
+          local actions = require('trouble.sources.fzf').actions
+          config.defaults.actions.files['alt-t'] = actions.open
+          config.defaults.actions.files['alt-a'] = actions.add
+        else
+          local open_with_trouble = require('trouble.sources.telescope').open
+          local add_to_trouble = require('trouble.sources.telescope').add
+          local telescope = require 'telescope'
+          telescope.setup {
+            defaults = {
+              mappings = {
+                i = {
+                  ['<M-t>'] = open_with_trouble,
+                  ['<M-a>'] = add_to_trouble,
+                },
+                n = {
+                  ['<M-t>'] = open_with_trouble,
+                  ['<M-a>'] = add_to_trouble,
+                },
+              },
+            },
+          }
+        end
       end,
     },
 
