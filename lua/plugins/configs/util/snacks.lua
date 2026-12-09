@@ -202,6 +202,39 @@ return {
           .option('scrollbind', { name = 'Scroll bind', off = false, on = true })
           :map '<leader>nts'
         Snacks.toggle.inlay_hints():map '<leader>nth'
+        if
+          vim.g.options.plugins.language.components.basic.enabled
+          or vim.g.options.plugins.language.enable_all
+        then
+          Snacks.toggle
+            .new({
+              id = 'buf_auto_format',
+              name = 'Auto format buffer',
+              get = function()
+                return not vim.g.disable_autoformat
+                  and not vim.b.disable_autoformat
+              end,
+              set = function(state)
+                if state and not vim.g.disable_autoformat then
+                  vim.g.disable_autoformat = false
+                end
+                vim.b.disable_autoformat = not state
+              end,
+            })
+            :map '<leader>ntf'
+          Snacks.toggle
+            .new({
+              id = 'workspace_auto_format',
+              name = 'Auto format workspace',
+              get = function()
+                return not vim.g.disable_autoformat
+              end,
+              set = function(state)
+                vim.g.disable_autoformat = not state
+              end,
+            })
+            :map '<leader>ntF'
+        end
       end,
     })
   end,
