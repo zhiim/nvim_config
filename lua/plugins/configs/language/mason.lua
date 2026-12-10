@@ -14,6 +14,7 @@ return {
       -- lsp
       neocmake = 'neocmakelsp',
       lua_ls = 'lua-language-server',
+      bashls = 'bash-language-server',
       -- formatters
       cmake_format = 'cmakelang',
     }

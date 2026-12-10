@@ -137,7 +137,8 @@
               "ruff": false,
               "lua_ls": false,
               "vtsls": false,
-              "gopls": false
+              "gopls": false,
+              "bashls": false,
             }
           },
           "formatter": {
@@ -149,7 +150,8 @@
               "cmake_format": false,
               "taplo": false,
               "nixfmt": false,
-              "gofmt": false
+              "gofmt": false,
+              "shfmt": false
             }
           },
           "linter": {

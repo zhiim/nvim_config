@@ -25,6 +25,7 @@ return { -- Autoformat
       cmake = { 'cmake_format' },
       nix = { 'nixfmt' },
       go = { 'gofmt' },
+      sh = { 'shfmt' },
     }
 
     local fmt_opts = vim.g.options.plugins.language.components.basic.formatter
