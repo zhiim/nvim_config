@@ -23,7 +23,6 @@ local pickers = { -- Fuzzy Finder (files, lsp, etc)
     },
     config = function()
       require('telescope').setup {
-
         defaults = {
           prompt_prefix = '   ',
           sorting_strategy = 'ascending',
@@ -76,11 +75,21 @@ local pickers = { -- Fuzzy Finder (files, lsp, etc)
         builtin.builtin,
         { desc = 'Telescope search telescope builtins items' }
       )
+      vim.keymap.set('n', '<leader>s3', function()
+        local filename = vim.api.nvim_buf_get_name(0)
+        if filename ~= '' then
+          builtin.grep_string {
+            search = vim.fn.expand '<cword>',
+            search_dirs = { filename },
+            word_match = '-w',
+          }
+        end
+      end, { desc = 'Telescope search current word in current file' })
       vim.keymap.set(
         'n',
         '<leader>s#',
         builtin.grep_string,
-        { desc = 'Telescope search current word' }
+        { desc = 'Telescope search current word in workspace' }
       )
       vim.keymap.set(
         'n',
@@ -193,6 +202,36 @@ local pickers = { -- Fuzzy Finder (files, lsp, etc)
         builtin.lsp_workspace_symbols,
         { desc = 'Telescope search workspace symbols' }
       )
+
+      local language_opts = vim.g.options.plugins.language
+      if
+        (
+          language_opts.components.trouble
+          and language_opts.components.basic.enabled
+        ) or language_opts.enable_all
+      then
+        local function open_with_trouble(prompt_bufnr, opts)
+          require('trouble.sources.telescope').open(prompt_bufnr, opts)
+        end
+        local function add_to_trouble(prompt_bufnr, opts)
+          require('trouble.sources.telescope').add(prompt_bufnr, opts)
+        end
+
+        require('telescope').setup {
+          defaults = {
+            mappings = {
+              i = {
+                ['<M-t>'] = open_with_trouble,
+                ['<M-a>'] = add_to_trouble,
+              },
+              n = {
+                ['<M-t>'] = open_with_trouble,
+                ['<M-a>'] = add_to_trouble,
+              },
+            },
+          },
+        }
+      end
     end,
   },
 
@@ -280,11 +319,17 @@ local pickers = { -- Fuzzy Finder (files, lsp, etc)
         '<cmd>FzfLua builtin<cr>',
         { desc = 'FzfLua search fzflua builtin items' }
       )
+      vim.keymap.set('n', '<leader>s3', function()
+        local filename = vim.api.nvim_buf_get_name(0)
+        if filename ~= '' then
+          fzf_lua.grep_cword { filename = filename }
+        end
+      end, { desc = 'FzfLua search current word in current file' })
       vim.keymap.set(
         'n',
         '<leader>s#',
         '<cmd>FzfLua grep_cword<cr>',
-        { desc = 'FzfLua search current word' }
+        { desc = 'FzfLua search current word in workspace' }
       )
       vim.keymap.set(
         'n',
@@ -405,6 +450,29 @@ local pickers = { -- Fuzzy Finder (files, lsp, etc)
         '<cmd>FzfLua grep_project<cr>',
         { desc = 'FzfLua search project' }
       )
+
+      local language_opts = vim.g.options.plugins.language
+      if
+        (
+          language_opts.components.trouble
+          and language_opts.components.basic.enabled
+        ) or language_opts.enable_all
+      then
+        local smart_prefix = vim.fn.has 'win32' == 1
+            and 'transform(IF %FZF_SELECT_COUNT% LEQ 0 (echo select-all))'
+          or 'transform([ $FZF_SELECT_COUNT -eq 0 ] && echo select-all)'
+
+        local function trouble_action(method)
+          return {
+            prefix = smart_prefix,
+            fn = function(selected, opts)
+              return require('trouble.sources.fzf')[method](selected, opts)
+            end,
+          }
+        end
+        fzf_lua.config.defaults.actions.files['alt-t'] = trouble_action 'open'
+        fzf_lua.config.defaults.actions.files['alt-a'] = trouble_action 'add'
+      end
     end,
   },
 }
